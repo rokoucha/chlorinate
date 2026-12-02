@@ -6,10 +6,10 @@
 let
   inherit (routerConst) warpTapIf warpHostV4 warpGuestV4;
   # Drop this override once nixos-26.05 uses a WARP release still hosted upstream.
-  warpPackage = pkgs.cloudflare-warp.overrideAttrs (finalAttrs: {
+  warpPackage = pkgs.cloudflare-warp.overrideAttrs (rec {
     version = "2026.9.3927.0";
     src = pkgs.fetchurl {
-      url = "https://pkg.cloudflareclient.com/pool/noble/main/c/cloudflare-warp/cloudflare-warp_${finalAttrs.version}_amd64.deb";
+      url = "https://pkg.cloudflareclient.com/pool/noble/main/c/cloudflare-warp/cloudflare-warp_${version}_amd64.deb";
       hash = "sha256-G9Hb0wtbWboX3VEjQO5KJJ1Oo3BJHvsbIl2rQ7Ew/2M=";
     };
   });
