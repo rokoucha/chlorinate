@@ -5,6 +5,7 @@ let
     mgmtLanIf
     homeLanIf
     serverLanIf
+    serverVlanIf
     materiaLanIf
     iotLanIf
     iotVlanIf
@@ -53,9 +54,9 @@ in
         vlanConfig.Id = 10;
       };
 
-      "20-${serverLanIf}" = {
+      "20-${serverVlanIf}" = {
         netdevConfig = {
-          Name = serverLanIf;
+          Name = serverVlanIf;
           Kind = "vlan";
         };
         vlanConfig.Id = 20;
@@ -82,7 +83,7 @@ in
       matchConfig.Name = lanTrunkIf;
       vlan = [
         homeLanIf
-        serverLanIf
+        serverVlanIf
         materiaLanIf
         iotVlanIf
         itscomIf

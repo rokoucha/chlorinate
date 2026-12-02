@@ -31,7 +31,9 @@
     lanTrunkIf = "enp5s0f1";
     mgmtLanIf = "enp5s0f1";
     homeLanIf = "enp5s0f1.10";
-    serverLanIf = "enp5s0f1.20";
+    serverLanIf = "br-server";
+    serverVlanIf = "enp5s0f1.20";
+    serverAccessIf = "enp3s0";
     materiaLanIf = "enp5s0f1.30";
     iotLanIf = "br-iot";
     iotVlanIf = "enp5s0f1.40";

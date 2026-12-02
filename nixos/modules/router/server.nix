@@ -3,6 +3,8 @@ let
   inherit (routerConst)
     wanIf
     serverLanIf
+    serverVlanIf
+    serverAccessIf
     materiaLanIf
     itscomIf
     itscomV4
@@ -10,7 +12,23 @@ let
     ;
 in
 {
+  systemd.network.netdevs."20-server-bridge".netdevConfig = {
+    Name = serverLanIf;
+    Kind = "bridge";
+    # Preserve the existing server gateway MAC and EUI-64 address.
+    MACAddress = "00:e0:b4:6c:80:87";
+  };
+
   systemd.network.networks = {
+    "20-server-ports" = {
+      matchConfig.Name = [ serverVlanIf serverAccessIf ];
+      networkConfig = {
+        Bridge = serverLanIf;
+        LinkLocalAddressing = "no";
+        IPv6AcceptRA = false;
+      };
+    };
+
     "20-${serverLanIf}" = {
       matchConfig.Name = serverLanIf;
       networkConfig = {
