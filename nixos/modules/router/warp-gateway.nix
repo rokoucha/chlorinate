@@ -5,12 +5,12 @@
 }:
 let
   inherit (routerConst) warpTapIf warpHostV4 warpGuestV4;
-  # Drop this override once nixos-26.05 uses a WARP release still hosted upstream.
-  warpPackage = pkgs.cloudflare-warp.overrideAttrs (rec {
-    version = "2026.9.3927.0";
+  # The apt pool drops old releases, but the versioned download serves the same deb.
+  warpPackage = pkgs.cloudflare-warp.overrideAttrs (previousAttrs: {
     src = pkgs.fetchurl {
-      url = "https://pkg.cloudflareclient.com/pool/noble/main/c/cloudflare-warp/cloudflare-warp_${version}_amd64.deb";
-      hash = "sha256-G9Hb0wtbWboX3VEjQO5KJJ1Oo3BJHvsbIl2rQ7Ew/2M=";
+      inherit (previousAttrs.src) name;
+      url = "https://downloads.cloudflareclient.com/v1/download/noble-intel/version/${previousAttrs.version}";
+      hash = "sha256-1SKTK0QW+3CcqBLqHbIsPny/6ekyjZe9qRcjYOMnR58=";
     };
   });
   warpMac = "02:00:00:01:33:35";
