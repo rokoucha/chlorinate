@@ -5,6 +5,14 @@
 }:
 let
   inherit (routerConst) warpTapIf warpHostV4 warpGuestV4;
+  # Drop this override once nixos-26.05 uses a WARP release still hosted upstream.
+  warpPackage = pkgs.cloudflare-warp.overrideAttrs (finalAttrs: {
+    version = "2026.9.3927.0";
+    src = pkgs.fetchurl {
+      url = "https://pkg.cloudflareclient.com/pool/noble/main/c/cloudflare-warp/cloudflare-warp_${finalAttrs.version}_amd64.deb";
+      hash = "sha256-G9Hb0wtbWboX3VEjQO5KJJ1Oo3BJHvsbIl2rQ7Ew/2M=";
+    };
+  });
   warpMac = "02:00:00:01:33:35";
   guestIf = "ens3";
   # Match warp-router's endpoint selection: carry WireGuard over IPv6 instead
@@ -56,6 +64,7 @@ in
 
   services.cloudflare-warp = {
     enable = true;
+    package = warpPackage;
     openFirewall = false;
   };
 
@@ -73,7 +82,7 @@ in
       RemainAfterExit = true;
     };
     path = [
-      pkgs.cloudflare-warp
+      warpPackage
       pkgs.coreutils
       pkgs.gnugrep
     ];
