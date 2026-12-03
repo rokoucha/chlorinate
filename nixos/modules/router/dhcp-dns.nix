@@ -2,7 +2,17 @@
 {
   services.dnsmasq.settings = {
     addn-hosts = [ "/run/networkd-dns/hosts" ];
-    local = [ "/home.arpa/" ];
+    local = [
+      "/home.arpa/"
+      "/materia-cluster.ggrel.net/"
+      "/argocd.materia.ggrel.net/"
+      "/auth.ggrel.net/"
+    ];
+    host-record = [
+      "materia-cluster.ggrel.net,172.16.2.20"
+      "argocd.materia.ggrel.net,172.16.3.11"
+      "auth.ggrel.net,172.16.3.11"
+    ];
     local-ttl = 60;
   };
   systemd.tmpfiles.rules = [
