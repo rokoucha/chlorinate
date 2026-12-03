@@ -8,11 +8,11 @@ let
     { target_label = "__address__"; replacement = blackboxAddr; }
   ];
 
-  mkJob = { name, module, targets }: {
+  mkJob = { name, module, targets, labels }: {
     job_name = name;
     metrics_path = "/probe";
     params.module = [ module ];
-    static_configs = [{ inherit targets; }];
+    static_configs = [{ inherit targets labels; }];
     relabel_configs = blackboxRelabel;
   };
 in
@@ -36,11 +36,12 @@ in
       receivers.prometheus.config = {
         global.scrape_interval = "30s";
         scrape_configs = [
-        (mkJob { name = "ping_v4_mape";   module = "icmp_v4";        targets = [ "1.1.1.1" "8.8.8.8" ]; })
-        (mkJob { name = "ping_v4_itscom"; module = "icmp_v4_itscom"; targets = [ "1.1.1.1" "8.8.8.8" ]; })
-        (mkJob { name = "ping_v6";        module = "icmp_v6";        targets = [ "2606:4700:4700::1111" "2001:4860:4860::8888" ]; })
-        (mkJob { name = "ping_mape_br";   module = "icmp_v6_br";     targets = [ "2404:9200:225:100::64" ]; })
-        (mkJob { name = "http_v6_flets";  module = "http_v6";        targets = [ "http://www1.speed-test.flets-east.jp" ]; })
+        (mkJob {
+          name = "http_v6_flets";
+          module = "http_v6";
+          targets = [ "http://www1.speed-test.flets-east.jp" ];
+          labels = { scope = "wan"; uplink = "flets"; ip_family = "ipv6"; protocol = "http"; };
+        })
         {
           job_name = "node";
           scrape_interval = "30s";
