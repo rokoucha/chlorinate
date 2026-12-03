@@ -5,6 +5,7 @@
     ./firewall.nix
     ./kernel.nix
     ./wan.nix
+    ./wan-probes.nix
     ./warp-egress.nix
     ./mgmt.nix
     ./dhcp-dns.nix
