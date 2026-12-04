@@ -138,11 +138,6 @@ in
         type = "ed25519";
       }
       {
-        path = "/etc/ssh/ssh_host_ecdsa_key";
-        type = "ecdsa";
-        bits = 256;
-      }
-      {
         path = "/etc/ssh/ssh_host_ecdsa_p384_key";
         type = "ecdsa";
         bits = 384;
@@ -152,7 +147,7 @@ in
       PasswordAuthentication = false;
       PermitRootLogin = "no";
       PubkeyAcceptedAlgorithms = "ssh-ed25519,ecdsa-sha2-nistp256,sk-ecdsa-sha2-nistp256@openssh.com";
-      HostKeyAlgorithms = "ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384";
+      HostKeyAlgorithms = "ssh-ed25519,ecdsa-sha2-nistp384";
       KexAlgorithms = [
         "mlkem768x25519-sha256"
         "ecdh-sha2-nistp384"
