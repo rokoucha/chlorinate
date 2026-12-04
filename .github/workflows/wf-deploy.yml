@@ -32,13 +32,29 @@ jobs:
           MAX_ATTEMPTS: "30"
           RETRY_DELAY: "15"
         run: |
-          printf '%s\n' "$DEPLOY_SSH_KEY" > /tmp/deploy_key
-          chmod 600 /tmp/deploy_key
+          if [ -z "$ROUTER_CF_HOSTNAME" ]; then
+            echo "::error::ROUTER_CF_HOSTNAME is empty."
+            exit 1
+          fi
+
+          umask 077
+          SSH_TMPDIR="$(mktemp -d)" || exit 1
+          trap 'rm -rf "$SSH_TMPDIR"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$SSH_TMPDIR/deploy_key" || exit 1
+          chmod 600 "$SSH_TMPDIR/deploy_key"
+
+          printf 'chlorine-deploy ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJewe/xpyQG0pOF7kj/uvR/4WZp/pGC1ENG0FrilrPIn\n' > "$SSH_TMPDIR/router_known_hosts" || exit 1
+          chmod 600 "$SSH_TMPDIR/router_known_hosts"
 
           router_ssh() {
             ssh \
-              -i /tmp/deploy_key \
-              -o StrictHostKeyChecking=no \
+              -i "$SSH_TMPDIR/deploy_key" \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$SSH_TMPDIR/router_known_hosts" \
+              -o HostKeyAlias=chlorine-deploy \
+              -o GlobalKnownHostsFile=/dev/null \
+              -o HostKeyAlgorithms=ssh-ed25519 \
+              -o UpdateHostKeys=no \
               -o BatchMode=yes \
               -o ConnectTimeout=30 \
               -o ServerAliveInterval=15 \
