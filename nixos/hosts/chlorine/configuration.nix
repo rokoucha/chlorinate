@@ -148,6 +148,10 @@ in
       PermitRootLogin = "no";
       PubkeyAcceptedAlgorithms = "ssh-ed25519,ecdsa-sha2-nistp256,sk-ecdsa-sha2-nistp256@openssh.com";
       HostKeyAlgorithms = "ssh-ed25519,ecdsa-sha2-nistp256";
+      KexAlgorithms = [
+        "mlkem768x25519-sha256"
+        "ecdh-sha2-nistp384"
+      ];
     };
   };
 
