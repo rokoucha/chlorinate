@@ -209,6 +209,10 @@ in
                 iifname $WAN ip6 daddr @pd_pods icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
                 iifname $WAN ip6 daddr @pd_pods drop
                 iifname $WAN ip6 daddr @pd_lbs icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
+                # Match kalium's interface ID across delegated-prefix changes.
+                iifname $WAN oifname $SRV_LAN ip6 daddr & ::ffff:ffff:ffff:ffff == ::6e1f:f7ff:fea5:f894 icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
+                iifname $WAN oifname $SRV_LAN ip6 daddr & ::ffff:ffff:ffff:ffff == ::6e1f:f7ff:fea5:f894 tcp dport 443 ct state new accept
+                iifname $WAN oifname $SRV_LAN ip6 daddr & ::ffff:ffff:ffff:ffff == ::6e1f:f7ff:fea5:f894 drop
                 iifname $WAN oifname $SRV_LAN ip6 daddr @pd_node_lans ct state new accept
                 iifname $WAN oifname $MATERIA_LAN ip6 daddr @pd_lbs tcp dport { 80, 443 } ct state new accept
                 iifname $WAN oifname $MATERIA_LAN ip6 daddr @pd_lbs udp dport 443 ct state new accept
