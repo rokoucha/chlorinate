@@ -10,7 +10,7 @@ let
     src = pkgs.fetchurl {
       inherit (previousAttrs.src) name;
       url = "https://downloads.cloudflareclient.com/v1/download/noble-intel/version/${previousAttrs.version}";
-      hash = "sha256-1SKTK0QW+3CcqBLqHbIsPny/6ekyjZe9qRcjYOMnR58=";
+      hash = previousAttrs.src.outputHash;
     };
   });
   warpMac = "02:00:00:01:33:35";
