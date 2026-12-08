@@ -246,10 +246,7 @@ in
         "tpm_tis"
         "tpm_crb"
       ];
-      systemd = {
-        enable = true;
-        tpm2.enable = true;
-      };
+      systemd.tpm2.enable = true;
     };
   };
 
