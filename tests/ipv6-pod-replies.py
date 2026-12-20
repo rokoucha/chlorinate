@@ -6,7 +6,7 @@ import subprocess
 import time
 
 firewall = (Path(__file__).resolve().parents[1] / "nixos/modules/router/firewall.nix").read_text()
-rule = next(line.strip() for line in firewall.splitlines() if "ip6 daddr @pd_pods tcp sport 443 accept" in line)
+rule = next(line.strip() for line in firewall.splitlines() if "ip6 daddr @pd_pods tcp sport 443 " in line)
 rule = rule.replace("$SRV_LAN", '"srv"')
 KALIUM = "fd42:2::6e1f:f7ff:fea5:f894"
 POD = "fd42:5::2"
