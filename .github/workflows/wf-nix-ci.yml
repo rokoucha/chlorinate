@@ -27,6 +27,9 @@ jobs:
           sudo apt-get install -y iproute2 nftables
           sudo python3 tests/ipv6-lb-hairpin.py
 
+      - name: Test IPv6 replies from kalium to Pods
+        run: sudo python3 tests/ipv6-pod-replies.py
+
       - name: Check flake
         run: nix flake check --all-systems --no-build
 
