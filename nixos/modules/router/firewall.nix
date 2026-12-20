@@ -176,6 +176,11 @@ in
 
                 ct state established,related accept
 
+                # Pods reach kalium directly on SRV_LAN, but its replies to the Pod
+                # prefix come back through here. Conntrack never saw the SYN, so
+                # match them statelessly.
+                iifname $SRV_LAN oifname $SRV_LAN ip6 saddr & ::ffff:ffff:ffff:ffff == ::6e1f:f7ff:fea5:f894 ip6 daddr @pd_pods tcp sport 443 accept
+
                 # Home Assistant reaches the B-route broker through node IPv4 SNAT.
                 iifname $SRV_LAN oifname $IOT_LAN ip saddr { 172.16.2.21, 172.16.2.22, 172.16.2.23 } ip daddr 172.16.4.11 tcp dport 1883 ct state new accept
 
