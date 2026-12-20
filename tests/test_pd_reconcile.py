@@ -1,9 +1,11 @@
 import importlib.util
 import ipaddress
 import json
+import itertools
+import tempfile
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 source = Path(__file__).parents[1] / "nixos/modules/router/pd-reconcile.py"
 spec = importlib.util.spec_from_file_location("pd", source)
@@ -18,10 +20,32 @@ class PDTests(unittest.TestCase):
             site = ipaddress.ip_network(prefix)
             for key in ("podCIDR", "lbCIDR", "nodeCIDR", "reservedCIDR"):
                 self.assertTrue(ipaddress.ip_network(g[key]).subnet_of(site))
-            self.assertFalse(ipaddress.ip_network(g["podCIDR"]).overlaps(ipaddress.ip_network(g["lbCIDR"])))
+            blocks = [ipaddress.ip_network(g[k]) for k in ("podCIDR", "serviceCIDR", "defaultCIDR", "lbCIDR")]
+            for block in blocks:
+                self.assertTrue(block.subnet_of(ipaddress.ip_network(g["reservedCIDR"])))
+            for a, b in itertools.combinations(blocks, 2):
+                self.assertFalse(a.overlaps(b))
+            self.assertEqual(str(blocks[1][10]), g["clusterDNS"])
         g = pd.ranges("240b:10:3f6d:1400::/56")
         self.assertEqual(g["podCIDR"], "240b:10:3f6d:1403:1000::/108")
         self.assertEqual(g["lbCIDR"], "240b:10:3f6d:1403:ffff::/112")
+
+        self.assertEqual(g["clusterDNS"], "240b:10:3f6d:1403:2000::a")
+        self.assertEqual(g["defaultCIDR"], "240b:10:3f6d:1403:3000::/108")
+
+    def test_offline_plan_before_api_access(self):
+        plan = pd.ranges("240b:10:3f6d:1400::/56")
+        with tempfile.TemporaryDirectory() as directory, patch.object(pd, "run", return_value="{}"), \
+                patch.object(pd, "lease_delegation", return_value=plan), \
+                patch.object(pd, "router_address", return_value="240b:10:3f6d:1402::1"):
+            state = Path(directory)
+            kube = Mock()
+            kube.get.side_effect = ConnectionError
+            with self.assertRaises(ConnectionError):
+                pd.reconcile(kube, {}, "lan", "lb", "wan", state)
+            saved = json.loads((state / "desired.json").read_text())
+            self.assertEqual(saved["routerAddress"], "240b:10:3f6d:1402::1")
+            self.assertFalse((state / "verified.json").exists())
 
     def test_ambiguous_pd_blocks(self):
         routes = [{"type": "unreachable", "dst": p} for p in ("240b:10:3f6d:1400::/56", "240b:10:1234:5600::/56")]
