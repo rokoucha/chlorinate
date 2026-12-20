@@ -47,6 +47,11 @@ class PDTests(unittest.TestCase):
             self.assertEqual(saved["routerAddress"], "240b:10:3f6d:1402::1")
             self.assertFalse((state / "verified.json").exists())
 
+    def test_snapshot_error_is_reported_without_stopping_reconciliation(self):
+        with patch.object(Path, "write_text", side_effect=OSError("full")), patch("builtins.print") as log:
+            pd.save_plan(Path("desired.json"), {})
+            self.assertIn("full", log.call_args.args[0])
+
     def test_ambiguous_pd_blocks(self):
         routes = [{"type": "unreachable", "dst": p} for p in ("240b:10:3f6d:1400::/56", "240b:10:1234:5600::/56")]
         for candidates in ([], routes):

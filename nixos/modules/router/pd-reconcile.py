@@ -4,6 +4,7 @@ import argparse
 import ipaddress
 import json
 import os
+import sys
 from pathlib import Path
 import socket
 import subprocess
@@ -182,11 +183,15 @@ def public_ready(kube, generation):
 
 def save_plan(path, plan):
     text = json.dumps(plan, indent=2, sort_keys=True) + "\n"
-    if path.exists() and path.read_text() == text:
-        return
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
+    try:
+        if path.exists() and path.read_bytes() == text.encode():
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(text)
+        tmp.replace(path)
+    except OSError as error:
+        # Losing the recovery copy must not block route or firewall updates.
+        print(f"cannot save {path}: {error}", file=sys.stderr, flush=True)
 
 
 def reconcile(kube, gateways, lan, lb_lan, wan, state=None):
