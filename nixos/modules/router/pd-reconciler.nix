@@ -48,7 +48,7 @@ in
       ];
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${pkgs.python3}/bin/python3 ${script} --kubeconfig /var/lib/cilium-lb-ipv6-pool-updater/kubeconfig --gateways ${gateways} --lan ${serverLanIf} --lb-lan ${materiaLanIf} --wan ${wanIf}";
+        ExecStart = "${pkgs.python3}/bin/python3 ${script} --kubeconfig /var/lib/cilium-lb-ipv6-pool-updater/kubeconfig --gateways ${gateways} --lan ${serverLanIf} --lb-lan ${materiaLanIf} --wan ${wanIf} --state /var/lib/materia-pd";
         TimeoutStartSec = "2min";
         NoNewPrivileges = true;
         ProtectSystem = "strict";
@@ -59,6 +59,7 @@ in
           "PYTHONDONTWRITEBYTECODE=1"
         ];
         RuntimeDirectory = "materia-pd";
+        StateDirectory = "materia-pd";
         CapabilityBoundingSet = [
           "CAP_NET_ADMIN"
           "CAP_DAC_READ_SEARCH"

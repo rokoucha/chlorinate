@@ -4,6 +4,8 @@ import argparse
 import ipaddress
 import json
 import os
+import sys
+from pathlib import Path
 import socket
 import subprocess
 import time
@@ -22,10 +24,16 @@ def ranges(prefix):
     if pd.version != 6 or pd.prefixlen != 56 or not pd.is_global:
         raise ValueError("exactly one global /56 delegation is required")
     base = int(pd.network_address) + (3 << 64)
-    return {"pool": "pd-" + pd.network_address.packed.hex(),
+    service = ipaddress.IPv6Network((base + (0x2000 << 48), 108))
+    return {"delegatedPrefix": str(pd),
+            "pool": "pd-" + pd.network_address.packed.hex(),
             "reservedCIDR": str(ipaddress.IPv6Network((base, 64))),
             "nodeCIDR": str(ipaddress.IPv6Network((base - (1 << 64), 64))),
             "podCIDR": str(ipaddress.IPv6Network((base + (0x1000 << 48), 108))),
+            # Reservations only. Never advertise these as LAN or LB routes.
+            "serviceCIDR": str(service),
+            "clusterDNS": str(service[10]),
+            "defaultCIDR": str(ipaddress.IPv6Network((base + (0x3000 << 48), 108))),
             "lbCIDR": str(ipaddress.IPv6Network((base + (0xffff << 48), 112)))}
 
 
@@ -173,9 +181,27 @@ def public_ready(kube, generation):
     return True
 
 
-def reconcile(kube, gateways, lan, lb_lan, wan):
+def save_plan(path, plan):
+    text = json.dumps(plan, indent=2, sort_keys=True) + "\n"
+    try:
+        if path.exists() and path.read_bytes() == text.encode():
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(text)
+        tmp.replace(path)
+    except OSError as error:
+        # Losing the recovery copy must not block route or firewall updates.
+        print(f"cannot save {path}: {error}", file=sys.stderr, flush=True)
+
+
+def reconcile(kube, gateways, lan, lb_lan, wan, state=None):
     link = json.loads(run("networkctl", "--json=short", "status", wan))
     current = lease_delegation(link, time.clock_gettime(getattr(time, "CLOCK_BOOTTIME", time.CLOCK_MONOTONIC)) * 1_000_000)
+    source = router_address(lan, current["nodeCIDR"])
+    current["routerAddress"] = source
+    if state:
+        # Available even if the Kubernetes API cannot be reached.
+        save_plan(state / "desired.json", current)
     # Pools encode previous generations; a restart cannot lose retention state.
     pools = kube.get("ciliumpodippools")["items"]
     generations = {current["pool"]: current}
@@ -196,7 +222,6 @@ def reconcile(kube, gateways, lan, lb_lan, wan):
     route_plan = desired_routes(nodes, gateways,
                                 [ipaddress.ip_network(g["podCIDR"]) for g in generations.values()],
                                 [g["lbCIDR"] for g in generations.values()], lan, lb_lan)
-    source = router_address(lan, current["nodeCIDR"])
     sync_boundary(generations.values(), source)
     sync_routes(route_plan)
     kube.cm("pd-desired", current)
@@ -222,6 +247,8 @@ def reconcile(kube, gateways, lan, lb_lan, wan):
             continue
         run(*kube.args, "delete", "ciliumpodippool", name, "--wait=false")
     # Next pass recomputes the boundary/routes from remaining live allocations.
+    if state:
+        save_plan(state / "verified.json", current)
     print("verified generation " + current["pool"], flush=True)
 
 
@@ -232,7 +259,8 @@ if __name__ == "__main__":
     parser.add_argument("--lan", required=True)
     parser.add_argument("--lb-lan", required=True)
     parser.add_argument("--wan", required=True)
+    parser.add_argument("--state", type=Path)
     args = parser.parse_args()
     with open(args.gateways) as f:
         gateways = json.load(f)
-    reconcile(Kube(args.kubeconfig), gateways, args.lan, args.lb_lan, args.wan)
+    reconcile(Kube(args.kubeconfig), gateways, args.lan, args.lb_lan, args.wan, args.state)
